@@ -84,11 +84,6 @@ class VLinkConan(ConanFile):
         if self.options.with_ddsc and self.settings.compiler == "msvc":
             # cyclonedds/11.0.1 does not support static builds with MSVC
             self.options["cyclonedds"].shared = True
-        if self.options.with_webviz:
-            # Use standalone asio/1.29.0 directly to avoid Boost and align with fast-dds
-            self.options["websocketpp"].asio = False
-            self.options["websocketpp"].with_openssl = False
-            self.options["websocketpp"].with_zlib = False
 
     def layout(self):
         cmake_layout(self, src_folder="src")
@@ -125,7 +120,6 @@ class VLinkConan(ConanFile):
             self.requires("exprtk/0.0.3")
         if self.options.with_webviz:
             self.requires("asio/1.29.0")
-            self.requires("websocketpp/0.8.2")
 
     def build_requirements(self):
         if self.options.with_webviz:
@@ -233,22 +227,8 @@ class VLinkConan(ConanFile):
                 "asio::asio",
                 'target_compile_definitions({wrapper} INTERFACE "ASIO_STANDALONE")\n',
             )
-            websocketpp_extra = (
-                "if(MSVC)\n"
-                "  target_compile_definitions({wrapper} INTERFACE\n"
-                '    "_WEBSOCKETPP_CPP11_TYPE_TRAITS_" "_WEBSOCKETPP_CPP11_FUNCTIONAL_"\n'
-                '    "_WEBSOCKETPP_CPP11_SYSTEM_ERROR_" "_WEBSOCKETPP_CPP11_RANDOM_DEVICE_"\n'
-                '    "_WEBSOCKETPP_CPP11_MEMORY_" "UNICODE" "_UNICODE"\n'
-                '    "_CRT_SECURE_NO_WARNINGS" "_SCL_SECURE_NO_WARNINGS" "NOMINMAX"\n'
-                "  )\n"
-                "else()\n"
-                '  target_compile_definitions({wrapper} INTERFACE "_WEBSOCKETPP_CPP11_STL_")\n'
-                "  if(QNX)\n"
-                "    target_link_libraries({wrapper} INTERFACE socket)\n"
-                "  endif()\n"
-                "endif()\n"
-            )
-            self._replace_bundled_thirdparty("websocketpp", "websocketpp", "websocketpp::websocketpp", websocketpp_extra)
+            # thirdparty/websocketpp is kept because VLink extends it with
+            # set_max_send_queue_size / set_max_send_buffer_size not present in upstream 0.8.2.
         else:
             self._remove_bundled_thirdparty("asio")
             self._remove_bundled_thirdparty("websocketpp")
@@ -337,6 +317,13 @@ class VLinkConan(ConanFile):
             src=os.path.join(self.source_folder, "thirdparty", "lzav"),
             dst=os.path.join(self.package_folder, "licenses", "lzav"),
         )
+        if self.options.with_webviz:
+            copy(
+                self,
+                "COPYING",
+                src=os.path.join(self.source_folder, "thirdparty", "websocketpp"),
+                dst=os.path.join(self.package_folder, "licenses", "websocketpp"),
+            )
         cmake = CMake(self)
         cmake.install()
         rmdir(self, os.path.join(self.package_folder, "lib", "cmake"))
@@ -501,7 +488,7 @@ class VLinkConan(ConanFile):
                 "flatbuffers::flatbuffers",
             ]
             if self.options.with_webviz:
-                cli.requires.extend(["asio::asio", "websocketpp::websocketpp"])
+                cli.requires.append("asio::asio")
             if self._need_exprtk:
                 cli.requires.append("exprtk_api")
 
