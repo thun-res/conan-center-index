@@ -78,7 +78,8 @@ class VLinkConan(ConanFile):
         if self.options.with_zstd:
             self.requires("zstd/[~1.5]")
         if self.options.with_dds:
-            self.requires("fast-dds/3.4.3")
+            # vlink/internal/serializer-inl.h includes <fastcdr/Cdr.h> when VLINK_SUPPORT_CDR is defined
+            self.requires("fast-dds/3.4.3", transitive_headers=True, transitive_libs=True)
         if self.options.with_ddsc:
             self.requires("cyclonedds/11.0.1")
         if self.options.with_shm:
