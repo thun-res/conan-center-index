@@ -63,6 +63,9 @@ class VLinkConan(ConanFile):
     def configure(self):
         if self.options.shared:
             self.options.rm_safe("fPIC")
+        if self.options.with_ddsc and self.settings.compiler == "msvc":
+            # cyclonedds/11.0.1 does not support static builds with MSVC
+            self.options["cyclonedds"].shared = True
 
     def layout(self):
         cmake_layout(self, src_folder="src")
