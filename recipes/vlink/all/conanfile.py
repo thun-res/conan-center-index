@@ -156,12 +156,13 @@ class VLinkConan(ConanFile):
     def _replace_bundled_thirdparty(self, name, package, target, extra_cmake=""):
         tp_dir = os.path.join(self.source_folder, "thirdparty", name)
         rmdir(self, os.path.join(tp_dir, "include"))
+        wrapper = f"vlink_tp_{name.replace('-', '_')}"
         content = (
             f"find_package({package} REQUIRED CONFIG)\n"
-            f"add_library({name} INTERFACE)\n"
-            f"add_library(thirdparty::{name} ALIAS {name})\n"
-            f"target_link_libraries({name} INTERFACE {target})\n"
-            f"{extra_cmake}"
+            f"add_library({wrapper} INTERFACE)\n"
+            f"add_library(thirdparty::{name} ALIAS {wrapper})\n"
+            f"target_link_libraries({wrapper} INTERFACE {target})\n"
+            f"{extra_cmake.format(wrapper=wrapper)}"
         )
         save(self, os.path.join(tp_dir, "CMakeLists.txt"), content)
 
@@ -203,7 +204,7 @@ class VLinkConan(ConanFile):
 
         if self._need_exprtk:
             exprtk_defs = (
-                "target_compile_definitions(exprtk INTERFACE\n"
+                "target_compile_definitions({wrapper} INTERFACE\n"
                 "  exprtk_disable_comments\n"
                 "  exprtk_disable_rtl_io\n"
                 "  exprtk_disable_rtl_io_file\n"
@@ -230,20 +231,20 @@ class VLinkConan(ConanFile):
                 "asio",
                 "asio",
                 "asio::asio",
-                'target_compile_definitions(asio INTERFACE "ASIO_STANDALONE")\n',
+                'target_compile_definitions({wrapper} INTERFACE "ASIO_STANDALONE")\n',
             )
             websocketpp_extra = (
                 "if(MSVC)\n"
-                "  target_compile_definitions(websocketpp INTERFACE\n"
+                "  target_compile_definitions({wrapper} INTERFACE\n"
                 '    "_WEBSOCKETPP_CPP11_TYPE_TRAITS_" "_WEBSOCKETPP_CPP11_FUNCTIONAL_"\n'
                 '    "_WEBSOCKETPP_CPP11_SYSTEM_ERROR_" "_WEBSOCKETPP_CPP11_RANDOM_DEVICE_"\n'
                 '    "_WEBSOCKETPP_CPP11_MEMORY_" "UNICODE" "_UNICODE"\n'
                 '    "_CRT_SECURE_NO_WARNINGS" "_SCL_SECURE_NO_WARNINGS" "NOMINMAX"\n'
                 "  )\n"
                 "else()\n"
-                '  target_compile_definitions(websocketpp INTERFACE "_WEBSOCKETPP_CPP11_STL_")\n'
+                '  target_compile_definitions({wrapper} INTERFACE "_WEBSOCKETPP_CPP11_STL_")\n'
                 "  if(QNX)\n"
-                "    target_link_libraries(websocketpp INTERFACE socket)\n"
+                "    target_link_libraries({wrapper} INTERFACE socket)\n"
                 "  endif()\n"
                 "endif()\n"
             )
