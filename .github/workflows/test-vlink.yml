@@ -1,0 +1,48 @@
+name: Test vlink Conan Recipe
+
+on:
+  push:
+    branches:
+      - ci-test-vlink
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: ${{ matrix.os }} (shared=${{ matrix.shared }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, macos-15, windows-2022]
+        shared: ["False", "True"]
+
+    steps:
+      - name: Checkout recipe
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            recipes/vlink
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Conan
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip conan
+          conan --version
+          conan profile detect --force
+          conan profile show
+
+      - name: Build and test vlink recipe
+        shell: bash
+        run: |
+          conan create recipes/vlink/all \
+            --version=2.5.0 \
+            -s compiler.cppstd=17 \
+            -o "&:shared=${{ matrix.shared }}" \
+            --build=missing
