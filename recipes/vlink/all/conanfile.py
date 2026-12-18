@@ -154,9 +154,9 @@ class VLinkConan(ConanFile):
         get(self, **self.conan_data["sources"][self.version], strip_root=True)
 
     def _replace_bundled_thirdparty(self, name, package, target, extra_cmake=""):
-        tp_dir = os.path.join(self.source_folder, "thirdparty", name)
-        rmdir(self, os.path.join(tp_dir, "include"))
-        wrapper = f"vlink_tp_{name.replace('-', '_')}"
+        thirdparty_dir = os.path.join(self.source_folder, "thirdparty", name)
+        rmdir(self, os.path.join(thirdparty_dir, "include"))
+        wrapper = f"vlink_thirdparty_{name.replace('-', '_')}"
         content = (
             f"find_package({package} REQUIRED CONFIG)\n"
             f"add_library({wrapper} INTERFACE)\n"
@@ -164,11 +164,11 @@ class VLinkConan(ConanFile):
             f"target_link_libraries({wrapper} INTERFACE {target})\n"
             f"{extra_cmake.format(wrapper=wrapper)}"
         )
-        save(self, os.path.join(tp_dir, "CMakeLists.txt"), content)
+        save(self, os.path.join(thirdparty_dir, "CMakeLists.txt"), content)
 
     def _remove_bundled_thirdparty(self, name):
-        tp_dir = os.path.join(self.source_folder, "thirdparty", name)
-        rmdir(self, tp_dir)
+        thirdparty_dir = os.path.join(self.source_folder, "thirdparty", name)
+        rmdir(self, thirdparty_dir)
         cmakelists = os.path.join(self.source_folder, "CMakeLists.txt")
         replace_in_file(self, cmakelists, f"add_subdirectory(thirdparty/{name})", "")
 
